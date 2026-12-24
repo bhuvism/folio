@@ -1,67 +1,67 @@
-# folio
+# Folio
 
-Public web app ("Folio", a working name): sign in, upload claim papers, see each
-document found and its details. Separate from the email pipeline by design.
+Upload a document, and see what it is and what it says.
 
-`document-intelligence` reads the documents: the queue consumer tells it which file in
-R2 to read, over a private service binding (`worker/analyzer.ts`) and it stores nothing. Files
-are read one at a time. `ANALYZER: "sample"` switches to made-up results.
+## 1. Run it locally
 
-## Run locally
-    npm install
-    cp .dev.vars.example .dev.vars   # set SESSION_SECRET: openssl rand -hex 32
-    npm run dev                      # http://localhost:5180
+You need Node.js 22 or newer. No accounts are needed: the database, files and queue are
+simulated on your machine, and results are made up.
 
-No accounts needed: the database, files and queue are simulated on your machine,
-and results are made up (`ANALYZER=sample` in `.dev.vars`).
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+echo "SESSION_SECRET=$(openssl rand -hex 32)" >> .dev.vars
+npm run dev
+```
 
-## Layout
-- `src/` React UI. Colours, font and corners: `src/index.css`.
-- `worker/` API (`index.ts`), sign-in, quota, file checks, analysis.
-- `shared/types.ts` types used by both. `migrations/` database schema.
+Open http://localhost:5180, choose **Continue as test user** and upload a PDF.
 
-## Rules the API enforces
-- Every document query is limited to its owner.
-- PDF, PNG and JPEG only, judged by content; size limit; consent required.
-- A daily limit per user and one for everybody. Deleting does not give quota back.
-- Files and results are deleted after `RETENTION_DAYS`, or on request.
+Ask Claude to run it without any hassle.
 
-## Sign-in: Cloudflare Access
-Access asks for an email, sends a one-time code, and decides who gets in. It
-guards one path, `/api/auth/access`, so the landing page stays public. The Worker
-checks Access's signed token and starts its own session, which ends when that
-token does.
+## 2. How it works, end to end
 
-Set up in the Cloudflare dashboard, under Zero Trust:
-1. **Integrations > Identity providers > Add new**: One-time PIN.
-2. **Access controls > Applications > Create new application > Self-hosted and
-   private > Add public hostname**: subdomain `folio`, domain `bhuvan.fyi`,
-   path `api/auth/access`. Session duration: 1 hour.
-3. Add an **Allow** policy: *Emails* for named people, or *Everyone* to let
-   anybody with an email address in.
-4. In the application's additional settings, copy the **Audience (AUD) tag**.
-5. In `wrangler.jsonc` set `ACCESS_AUD` to it and `ACCESS_TEAM_DOMAIN` to
-   `<team>.cloudflareaccess.com`, then deploy.
+```text
+SIGN IN
+Browser
+  │  1. Opens /api/auth/access
+  ▼
+Cloudflare Access
+  │  2. Emails a one-time code, then adds a signed token to the request
+  ▼
+Folio Worker (API)
+  │  3. Checks the token and starts its own session (a signed cookie)
+  ▼
+UPLOAD
+Browser
+  │  4. Sends the file, with the user's consent
+  ▼
+Folio Worker (API)
+  │  5. Checks the session, the size and the real file type (PDF, PNG, JPEG)
+  │  6. Checks the daily limits, per user and for everybody
+  ├──► R2 bucket       7. Stores the file under a random document ID
+  ├──► D1 database     8. Adds a row: owner, name, status "queued", expiry date
+  └──► Queue           9. Sends only { documentId }, then answers the browser at once
+         │
+         ▼
+READ (in the background)
+Folio Worker (queue consumer)
+  │ 10. Sets the status to "processing"
+  │ 11. Sends { bucket, key } over a private service binding, not the internet
+  ▼
+document-intelligence
+  │ 12. Reads the file from R2, sorts its pages into documents, copies out the contents
+  │ 13. Returns the result and stores nothing
+  ▼
+Folio Worker (queue consumer)
+  ├──► D1 database    14. Saves the result, status "done"
+  └──► On an error    15. Tries again, up to 4 times in total, then status "failed"
 
-Managing users: add or remove emails in the policy; see and revoke them under
-**Team & Resources > Users**. A removed user keeps an open session until it
-expires, at most the session duration above. Their documents stay until they
-expire. Each user takes a Zero Trust seat.
+SEE THE RESULT
+Browser
+  │ 16. Asks for the status every 2 seconds
+  ▼
+Folio Worker (API) ──► D1    17. Returns the result, only to the document's owner
 
-Locally there is no Access; use "Continue as test user".
-
-Google sign-in is an alternative, off by default: create an OAuth client (Web)
-with `https://folio.bhuvan.fyi` as a JavaScript origin, set `GOOGLE_CLIENT_ID`,
-and set `GOOGLE_SIGN_IN` to `"true"`.
-
-## First deploy
-Deploy `document-intelligence` first: this Worker links to its `Analyzer` entrypoint.
-1. `npx wrangler queues create folio-jobs` and
-   `npx wrangler r2 bucket create folio-uploads` (skip if they exist). The R2 key in
-   document-intelligence must be allowed to read that bucket.
-2. `npm run db:remote` (after the first `npm run deploy` has created the database)
-3. `openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET`
-4. `npm run deploy`
-
-## Before opening to the public
-Turnstile, privacy policy and terms, legal review, spending alerts.
+CLEAN UP
+Hourly timer ──► Folio Worker    18. Deletes files and results older than 7 days
+```
