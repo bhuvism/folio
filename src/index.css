@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/google-sans-flex/wght.css';
+
+/* Every colour and corner in the app comes from here. */
+@theme {
+  --font-sans: 'Google Sans Flex Variable', system-ui, sans-serif;
+  --color-canvas: #ffffff;
+  --color-surface: #f2f6f3;
+  --color-line: #dbe4de;
+  --color-ink: #14211c;
+  --color-muted: #55645d;
+  --color-brand: #0f6b55;
+  --color-brand-strong: #0a5443;
+  --color-brand-soft: #d5ede3;
+  --color-good: #17603f;
+  --color-good-soft: #d3f0dc;
+  --color-warn: #7a4a00;
+  --color-warn-soft: #ffe6b8;
+  --color-bad: #a02a1f;
+  --color-bad-soft: #fcdfda;
+  --color-plum: #5d3f8f;
+  --color-plum-soft: #e9defa;
+  --radius-card: 1.75rem;
+  --shadow-float: 0 1px 2px rgb(20 33 28 / 0.08), 0 10px 30px -8px rgb(20 33 28 / 0.16);
+}
+
+@layer base {
+  body { @apply bg-canvas font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply tracking-tight text-balance; }
+  button, summary { @apply cursor-pointer; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
+}
+
+@utility btn {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary { @apply bg-brand text-white hover:bg-brand-strong; }
+@utility btn-quiet { @apply text-brand hover:bg-brand-soft; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@utility rise { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

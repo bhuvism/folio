@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development. Never used in production.
+SESSION_SECRET=
+# Shows a "Continue as test user" button. Only works on localhost.
+DEV_LOGIN=true
+
+# Made-up results locally; the real service is only reachable once deployed.
+ANALYZER=sample

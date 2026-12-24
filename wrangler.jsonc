@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "folio-portal",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+  // bhuvan.fyi must be in this Cloudflare account. The DNS record and the SSL
+  // certificate are created on deploy.
+  "routes": [{ "pattern": "folio.bhuvan.fyi", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // This app's own storage: nothing is shared with the email pipeline.
+  // A D1 database cannot be renamed, so this one keeps its first name (and its data).
+  "d1_databases": [{
+    "binding": "DB", "database_name": "document-portal", "database_id": "794e4ce1-c569-4a55-b881-538730a38bbe",
+    "migrations_dir": "migrations"
+  }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "folio-uploads" }],
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "folio-jobs" }],
+    "consumers": [{ "queue": "folio-jobs", "max_batch_size": 1, "max_batch_timeout": 0, "max_retries": 3, "max_concurrency": 1 }]
+  },
+  // Private link to the service that reads documents. Deploy that Worker first.
+  "services": [{ "binding": "INTELLIGENCE", "service": "document-intelligence", "entrypoint": "Analyzer" }],
+  // Hourly: delete expired documents.
+  "triggers": { "crons": ["15 * * * *"] },
+  "vars": {
+    // Cloudflare Access sign-in: on once both are set (see README). Neither is a secret.
+    "ACCESS_TEAM_DOMAIN": "summer-poetry-7782.cloudflareaccess.com", // <team>.cloudflareaccess.com
+    "ACCESS_AUD": "4ccf7fb628bac56265daaa4e0c5b74dc2759ce5a181bc9f2df021b51da088910", // the Access application's Audience tag
+    // "true" turns Google sign-in on; it then also needs the client ID.
+    "GOOGLE_SIGN_IN": "false",
+    "GOOGLE_CLIENT_ID": "",
+    // "document-intelligence" for real results, "sample" for made-up ones.
+    "ANALYZER": "document-intelligence",
+    // Same as bucket_name above. document-intelligence must be allowed to read it.
+    "FILES_BUCKET": "folio-uploads",
+    "MAX_FILE_MB": "20",
+    "USER_DAILY_UPLOADS": "10",
+    "GLOBAL_DAILY_UPLOADS": "200",
+    "RETENTION_DAYS": "7"
+  }
+}
