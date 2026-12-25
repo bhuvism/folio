@@ -1,6 +1,9 @@
 import type { Segment } from '../shared/types.ts';
 
-const LABELS: Record<string, string> = { kyc: 'KYC document', other: 'Other document' };
+const LABELS: Record<string, string> = {
+  kyc: 'KYC document', other: 'Other document', aadhaar_card: 'Aadhaar card', pan_card: 'PAN card', voter_id: 'Voter ID', id_number: 'ID number',
+  pan_number: 'PAN number',
+};
 
 export function label(id: string): string {
   const words = id.replaceAll('_', ' ');
@@ -19,5 +22,6 @@ export const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, {
 
 export function fieldText(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
+  if (Array.isArray(value) && value.every((v) => typeof v !== 'object')) return value.join(', ');
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }

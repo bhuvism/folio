@@ -5,3 +5,6 @@ DEV_LOGIN=true
 
 # Made-up results locally; the real service is only reachable once deployed.
 ANALYZER=sample
+
+# Optional: a free key from himalayas.app raises the job search's limits.
+HIMALAYAS_API_KEY=

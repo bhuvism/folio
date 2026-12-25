@@ -1,6 +1,6 @@
 # Folio: setup notes
 
-Public web app ("Folio", a working name): sign in, upload claim papers, see each
+Public web app ("Folio", a working name): sign in, upload documents, see each
 document found and its details. Separate from the email pipeline by design.
 
 `document-intelligence` reads the documents: the queue consumer tells it which file in

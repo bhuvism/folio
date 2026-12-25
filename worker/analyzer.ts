@@ -39,7 +39,7 @@ const f = (value: unknown, confidence: number | null) => ({ value, confidence })
 
 const SAMPLE: Analysis = {
   sample: true,
-  pageCount: 7,
+  pageCount: 9,
   segments: [
     {
       type: 'approval_letter', pages: [1, 2], confidence: 0.97, needsReview: false, reviewReasons: [],
@@ -56,8 +56,7 @@ const SAMPLE: Analysis = {
       },
     },
     {
-      type: 'lab_report', title: 'Sample Diagnostics', pages: [6, 6], confidence: 0.98, needsReview: true,
-      reviewReasons: ['page 6, table row 2: the mark does not match the range'],
+      type: 'lab_report', title: 'Sample Diagnostics', pages: [6, 6], confidence: 0.98, needsReview: false, reviewReasons: [],
       fields: { patient_name: f('Asha Example', 0.97), lab_number: f('SMP-20931', 0.95) },
       content: {
         details: [
@@ -65,16 +64,57 @@ const SAMPLE: Analysis = {
           { page: 6, label: 'Referred By', value: 'Dr. R. Sample' },
         ],
         tables: [{
-          page: 6, title: 'Haematology', columns: ['Test', 'Result', 'Unit', 'Reference range', 'Flag'],
-          rows: [['Haemoglobin', '10.8', 'g/dL', '12.0 - 15.0', 'L'], ['Total WBC count', '11.9', '10^3/uL', '4.0 - 10.0', ''], ['Platelet count', '268', '10^3/uL', '150 - 410', '']],
+          page: 6, title: 'Results', columns: ['Test', 'Result', 'Unit', 'Reference range', 'Flag'],
+          rows: [
+            ['Haemoglobin', '10.8', 'g/dL', '12.0 - 15.0', 'L'],
+            ['Total cholesterol', '212', 'mg/dL', 'Desirable: < 200; Borderline: 200 - 239', ''],
+            ['HbA1c', '6.4', '%', '< 5.7', 'H'],
+            ['Vitamin D', '14.2', 'ng/mL', '30 - 100', 'L'],
+            ['TSH', '3.1', 'uIU/mL', '0.35 - 4.94', ''],
+            ['Creatinine', '0.8', 'mg/dL', '0.5 - 1.1', ''],
+            ['ALT (SGPT)', '34', 'U/L', '0 - 35', ''],
+            ['Platelet count', '268', '10^3/uL', '150 - 410', ''],
+          ],
         }],
         notes: [{ page: 6, text: 'Verified by: Dr. S. Placeholder, MD Pathology' }],
       },
+      comparisons: [
+        { table: 0, row: 0, test: 'Haemoglobin', result: '10.8', unit: 'g/dL', reference: '12.0 - 15.0', value: 10.8, low: 12, high: 15, outcome: 'below', level: 'attention', area: 'blood', topic: 'hemoglobin' },
+        { table: 0, row: 1, test: 'Total cholesterol', result: '212', unit: 'mg/dL', reference: 'Desirable: < 200; Borderline: 200 - 239', value: 212, high: 200, outcome: 'above', level: 'borderline', area: 'heart', topic: 'cholesterol' },
+        { table: 0, row: 2, test: 'HbA1c', result: '6.4', unit: '%', reference: '< 5.7', value: 6.4, high: 5.7, outcome: 'above', level: 'attention', area: 'sugar', topic: 'glucose' },
+        { table: 0, row: 3, test: 'Vitamin D', result: '14.2', unit: 'ng/mL', reference: '30 - 100', value: 14.2, low: 30, high: 100, outcome: 'below', level: 'attention', area: 'bones', topic: 'vitamin_d' },
+        { table: 0, row: 4, test: 'TSH', result: '3.1', unit: 'uIU/mL', reference: '0.35 - 4.94', value: 3.1, low: 0.35, high: 4.94, outcome: 'within', level: 'normal', area: 'thyroid', topic: 'tsh' },
+        { table: 0, row: 5, test: 'Creatinine', result: '0.8', unit: 'mg/dL', reference: '0.5 - 1.1', value: 0.8, low: 0.5, high: 1.1, outcome: 'within', level: 'normal', area: 'kidneys', topic: 'kidney' },
+        { table: 0, row: 6, test: 'ALT (SGPT)', result: '34', unit: 'U/L', reference: '0 - 35', value: 34, low: 0, high: 35, outcome: 'within', level: 'borderline', area: 'liver', topic: 'liver_enzymes', close: true },
+        { table: 0, row: 7, test: 'Platelet count', result: '268', unit: '10^3/uL', reference: '150 - 410', value: 268, low: 150, high: 410, outcome: 'within', level: 'normal', area: 'blood', topic: 'platelets' },
+      ],
     },
     {
-      type: 'kyc', pages: [7, 7], confidence: 0.58, needsReview: true,
-      reviewReasons: ['page 7: low confidence (0.58 kyc)'],
-      fields: { full_name: f('Asha Example', 0.71) },
+      type: 'driving_licence', pages: [7, 7], confidence: 0.96, needsReview: false, reviewReasons: [],
+      fields: {
+        full_name: f('Asha Example', 0.97), licence_number: f('SAMPLE-0002', 0.9), vehicle_classes: f(['LMV', 'MCWG'], 0.98),
+        issue_date: f('2018-04-21', 0.92), expiry_date: f('2038-04-20', 0.94), issuing_country: f('India', 0.95),
+      },
+    },
+    {
+      type: 'resume', pages: [8, 8], confidence: 0.98, needsReview: false, reviewReasons: [],
+      fields: { full_name: f('Asha Example', 0.99) },
+      insights: {
+        kind: 'resume', verdict: 'good', months: 78, level: 'mid',
+        summary: 'Your current role shows real results. The older one only lists duties, so it hides what you did there.',
+        roles: [{ title: 'Backend Engineer', start: '2022-01' }, { title: 'Software Trainee', start: '2020-07', end: '2021-12' }],
+        strengths: [{ point: 'You show the effect of your work with a number.', quote: 'Cut page load time by 40% for 2 lakh users' }],
+        improvements: [{ point: 'Say what you fixed and what came of it.', quote: 'Responsible for bug fixing', rewrite: 'Fixed [how many] bugs in [which product], which [what improved]' }],
+        search: { titles: ['Backend Engineer'], skills: ['Node.js', 'PostgreSQL', 'AWS'], country: 'IN' },
+      },
+    },
+    {
+      type: 'other', name: 'Warranty card', pages: [9, 9], confidence: 0.9, needsReview: false, reviewReasons: [],
+      insights: {
+        kind: 'document', summary: 'Covers your mixer grinder for 2 years, once you register it.',
+        dates: [{ label: 'Bought', date: '2026-08-15', printed: '15/08/2026', role: 'other' }, { label: 'Warranty ends', date: '2028-08-14', printed: '14/08/2028', role: 'expiry' }],
+        amounts: [{ label: 'Price', value: '₹ 4,999' }], actions: ['Register it at a service centre within 30 days.'],
+      },
     },
   ],
 };

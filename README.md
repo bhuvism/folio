@@ -61,6 +61,14 @@ Browser
   │ 16. Asks for the status every 2 seconds
   ▼
 Folio Worker (API) ──► D1    17. Returns the result, only to the document's owner
+  ▼
+Browser
+     Each document opens with what it means for you:
+       Lab report  → body map, results that need attention first, pages on how to improve them
+       Licence, ID → time left, calendar reminder, official renewal page
+       Resume      → review for your experience, suggested rewrites, matching jobs on request
+                     (Folio Worker ──► Himalayas job search: only a job title and country are sent)
+       Any other   → summary, key dates and amounts, what it asks of you
 
 CLEAN UP
 Hourly timer ──► Folio Worker    18. Deletes files and results older than 7 days

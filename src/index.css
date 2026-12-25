@@ -20,6 +20,10 @@
   --color-bad-soft: #fcdfda;
   --color-plum: #5d3f8f;
   --color-plum-soft: #e9defa;
+  --color-amber: #d98a00;
+  --color-organ: #a9c4b9;
+  --color-body-top: #dcebe4;
+  --color-body-bottom: #c6ddd3;
   --radius-card: 1.75rem;
   --shadow-float: 0 1px 2px rgb(20 33 28 / 0.08), 0 10px 30px -8px rgb(20 33 28 / 0.16);
 }
@@ -39,6 +43,9 @@
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @utility rise { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes ping { to { transform: scale(3.2); opacity: 0; } }
+@utility ping { transform-box: fill-box; transform-origin: center; animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

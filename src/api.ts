@@ -1,4 +1,4 @@
-import type { AppConfig, DocumentDetail, DocumentSummary, User } from '../shared/types.ts';
+import type { AppConfig, DocumentDetail, DocumentSummary, Job, User } from '../shared/types.ts';
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
@@ -29,6 +29,7 @@ export const api = {
   signOut: () => call<{ next: string }>('/auth/signout', json({})).then((r) => r.next),
   list: () => call<{ documents: DocumentSummary[] }>('/documents').then((r) => r.documents),
   get: (id: string) => call<DocumentDetail>(`/documents/${encodeURIComponent(id)}`),
+  jobs: (id: string, page: number) => call<{ jobs: Job[] }>(`/documents/${encodeURIComponent(id)}/jobs?page=${page}`).then((r) => r.jobs),
   remove: (id: string) => call(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   upload: (file: File) =>
     call<{ id: string }>(`/documents?consent=yes&name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file }),

@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
-import type { AppConfig, DocumentDetail, DocumentSummary, User } from '../shared/types.ts';
+import type { Analysis, AppConfig, DocumentDetail, DocumentSummary, User } from '../shared/types.ts';
 import { analyze, FinalError } from './analyzer.ts';
 import {
   accessEnabled, currentUser, devLoginAllowed, googleClientId, signIn, signOut, verifyAccess, verifyGoogle,
 } from './auth.ts';
 import type { Env, Job } from './env.ts';
 import { cleanName, sniffMime } from './files.ts';
+import { findJobs } from './jobs.ts';
 import { takeQuota } from './quota.ts';
 
 const DAY_MS = 86_400_000;
@@ -135,6 +136,21 @@ app.get('/documents/:id', async (c) => {
   ).bind(c.req.param('id'), c.get('user').id, Date.now()).first<DocumentSummary & { result: string | null }>();
   if (!row) return c.json({ error: 'Document not found.' }, 404);
   return c.json<DocumentDetail>({ ...row, result: row.result ? JSON.parse(row.result) : null });
+});
+
+// Only runs when the user asks for it: the job title and country go to another service.
+app.get('/documents/:id/jobs', async (c) => {
+  const row = await c.env.DB.prepare('SELECT result FROM documents WHERE id = ? AND user_id = ? AND expires_at > ?')
+    .bind(c.req.param('id'), c.get('user').id, Date.now()).first<{ result: string | null }>();
+  const segments = row?.result ? (JSON.parse(row.result) as Analysis).segments : [];
+  const insights = segments.find((s) => s.pages[0] === Number(c.req.query('page')))?.insights;
+  if (insights?.kind !== 'resume') return c.json({ error: 'Resume not found.' }, 404);
+  try {
+    return c.json({ jobs: await findJobs(insights, c.env.HIMALAYAS_API_KEY) });
+  } catch (err) {
+    console.error((err as Error).message);
+    return c.json({ error: 'The job search is not answering right now. Please try again later.' }, 502);
+  }
 });
 
 app.delete('/documents/:id', async (c) => {

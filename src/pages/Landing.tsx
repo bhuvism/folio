@@ -4,9 +4,9 @@ import { Chip, type Tone } from '../components/ui.tsx';
 import { useSession } from '../session.tsx';
 
 const STACK: { name: string; pages: number; tone: Tone; bar: string }[] = [
-  { name: 'Approval letter', pages: 2, tone: 'good', bar: 'bg-good' },
-  { name: 'Discharge summary', pages: 3, tone: 'plum', bar: 'bg-plum' },
-  { name: 'KYC document', pages: 1, tone: 'warn', bar: 'bg-warn' },
+  { name: 'Invoice', pages: 2, tone: 'good', bar: 'bg-good' },
+  { name: 'Lab report', pages: 3, tone: 'plum', bar: 'bg-plum' },
+  { name: 'ID document', pages: 1, tone: 'warn', bar: 'bg-warn' },
 ];
 
 export function Landing() {
@@ -18,10 +18,10 @@ export function Landing() {
       <section className="grid items-center gap-12 py-12 lg:grid-cols-[1.05fr_1fr] lg:py-20">
         <div>
           <h1 className="rise text-5xl leading-[1.04] font-medium sm:text-7xl">
-            One messy bundle. <span className="text-brand">Every paper, sorted.</span>
+            Any document. <span className="text-brand">Clear at a glance.</span>
           </h1>
           <p className="rise mt-6 max-w-lg text-xl leading-relaxed text-muted [animation-delay:80ms]">
-            Upload your claim papers in one file. Folio tells you what each page is and pulls out the details that matter.
+            Upload a PDF, scan or photo. Folio tells you what it is, sorts mixed pages and pulls out the details that matter.
           </p>
           <div className="rise mt-9 flex flex-wrap gap-3 [animation-delay:160ms]">
             <Link to={start} className="btn btn-primary h-14 px-7 text-lg">
@@ -34,9 +34,9 @@ export function Landing() {
       </section>
 
       <section id="how" className="scroll-mt-24">
-        <h2 className="max-w-xl text-4xl font-medium">From a pile of scans to something you can use</h2>
+        <h2 className="max-w-xl text-4xl font-medium">From a pile of pages to something you can use</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-6">
-          <Card className="md:col-span-4" icon={<Layers />} title="Sorts mixed bundles" text="Letters, summaries and ID proofs in one PDF are split into separate documents.">
+          <Card className="md:col-span-4" icon={<Layers />} title="Sorts mixed files" text="Bills, reports, letters and IDs in one PDF are split into separate documents.">
             <div className="flex flex-wrap gap-2">{STACK.map((s) => <Chip key={s.name} tone={s.tone}>{s.name}</Chip>)}</div>
           </Card>
           <Card className="md:col-span-2" icon={<FileSearch />} title="Shows its doubt" text="Anything uncertain is marked for you to check.">
@@ -48,7 +48,7 @@ export function Landing() {
       </section>
 
       <p className="mt-16 text-sm text-muted">
-        Folio reads documents automatically and can make mistakes. It does not decide claims. Check important details against the original.
+        Folio reads documents automatically and can make mistakes. Check important details against the original. Results are not medical, legal or financial advice.
       </p>
     </main>
   );
@@ -76,7 +76,7 @@ function SortedBundle() {
   return (
     <div aria-hidden className="rise relative rounded-[2.5rem] bg-brand p-6 [animation-delay:200ms] sm:p-9">
       <div className="flex items-center justify-between text-white">
-        <span className="font-medium">claim-bundle.pdf</span>
+        <span className="font-medium">my-documents.pdf</span>
         <span className="text-white/75">6 pages</span>
       </div>
       <div className="mt-6 space-y-3">
@@ -96,8 +96,8 @@ function SortedBundle() {
         ))}
       </div>
       <div className="rise mt-3 grid grid-cols-2 gap-4 rounded-3xl bg-brand-strong p-5 text-white [animation-delay:950ms]">
-        <span><small className="block text-white/75">Approved amount</small>₹ 84,500</span>
-        <span><small className="block text-white/75">Discharged</small>11 Nov 2026</span>
+        <span><small className="block text-white/75">Invoice total</small>₹ 84,500</span>
+        <span><small className="block text-white/75">Report date</small>11 Nov 2026</span>
       </div>
     </div>
   );

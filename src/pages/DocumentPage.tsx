@@ -1,9 +1,11 @@
-import { ArrowLeft, LoaderCircle, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, LoaderCircle, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { Content, DocumentDetail, Segment } from '../../shared/types.ts';
+import type { Comparison, Content, DocumentDetail, Segment } from '../../shared/types.ts';
 import { api } from '../api.ts';
-import { Chip, ErrorNote, StatusChip } from '../components/ui.tsx';
+import { Chip, ErrorNote, StatusChip, type Tone } from '../components/ui.tsx';
+import { Insights } from '../components/Insights.tsx';
+import { hasSummary, LabSummary } from '../components/LabSummary.tsx';
 import { fieldText, label, pages } from '../format.ts';
 
 const CHECK_BELOW = 0.75;
@@ -71,7 +73,7 @@ export function DocumentPage() {
               <p className="mt-6 text-muted">
                 {doc.result.segments.length} {doc.result.segments.length === 1 ? 'document' : 'documents'} found in {doc.result.pageCount} {doc.result.pageCount === 1 ? 'page' : 'pages'}
               </p>
-              <div className="mt-3 space-y-4">{doc.result.segments.map((s) => <SegmentCard key={s.pages[0]} segment={s} />)}</div>
+              <div className="mt-3 space-y-4">{doc.result.segments.map((s) => <SegmentCard key={s.pages[0]} segment={s} documentId={doc.id} />)}</div>
             </>
           )}
         </>
@@ -80,12 +82,13 @@ export function DocumentPage() {
   );
 }
 
-function SegmentCard({ segment }: { segment: Segment }) {
+function SegmentCard({ segment, documentId }: { segment: Segment; documentId: string }) {
+  const name = segment.name ?? (segment.type === 'other' && segment.title ? segment.title : label(segment.type));
   const fields = Object.entries(segment.fields ?? {});
   return (
     <section className="rounded-card bg-surface p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="min-w-0 text-2xl font-medium break-words">{segment.type === 'other' && segment.title ? segment.title : label(segment.type)}</h2>
+        <h2 className="min-w-0 text-2xl font-medium break-words">{name}</h2>
         <span className="text-muted">{pages(segment.pages)}</span>
         {segment.needsReview && <span className="ml-auto"><Chip tone="warn" icon={TriangleAlert}>Please check</Chip></span>}
       </div>
@@ -94,6 +97,8 @@ function SegmentCard({ segment }: { segment: Segment }) {
           {segment.reviewReasons.map((reason) => <li key={reason}>{reason.charAt(0).toUpperCase() + reason.slice(1)}</li>)}
         </ul>
       )}
+      {segment.type === 'lab_report' && hasSummary(segment.comparisons) && <LabSummary comparisons={segment.comparisons!} />}
+      <Insights segment={segment} name={name} documentId={documentId} />
       {fields.length > 0 && (
         <dl className="mt-5 grid gap-2 sm:grid-cols-2">
           {fields.map(([name, { value, confidence }]) => {
@@ -108,13 +113,36 @@ function SegmentCard({ segment }: { segment: Segment }) {
           })}
         </dl>
       )}
-      {segment.content && <Everything content={segment.content} showPages={segment.pages[0] !== segment.pages[1]} />}
+      {segment.content && <Everything content={segment.content} comparisons={segment.comparisons ?? []} showPages={segment.pages[0] !== segment.pages[1]} />}
     </section>
   );
 }
 
+const OUTCOME: Record<Comparison['outcome'], { tone: Tone; icon?: LucideIcon; text: string } | null> = {
+  within: { tone: 'good', icon: Check, text: 'Within' },
+  below: { tone: 'bad', icon: ArrowDown, text: 'Below' },
+  above: { tone: 'bad', icon: ArrowUp, text: 'Above' },
+  differs: { tone: 'bad', icon: TriangleAlert, text: 'Differs' },
+  check: { tone: 'warn', icon: TriangleAlert, text: 'Check' },
+  no_reference: null,
+};
+
+function Compared({ result }: { result?: Comparison }) {
+  const outcome = result && OUTCOME[result.outcome];
+  if (!outcome) return <span className="text-muted">{result ? 'No range' : ''}</span>;
+  const { low, high } = result;
+  const used = low !== undefined && high !== undefined ? `${low} to ${high}` : low !== undefined ? `from ${low}` : high !== undefined ? `up to ${high}` : '';
+  return (
+    <>
+      <Chip tone={outcome.tone} icon={outcome.icon}>{outcome.text}</Chip>
+      {used && <span className="mt-1 block text-xs whitespace-nowrap text-muted">{used}</span>}
+      {result.assumesNotPregnant && <span className="block text-xs whitespace-nowrap text-muted">if not pregnant</span>}
+    </>
+  );
+}
+
 /** All that was read, as printed. Wide tables scroll inside their own box. */
-function Everything({ content, showPages }: { content: Content; showPages: boolean }) {
+function Everything({ content, comparisons, showPages }: { content: Content; comparisons: Comparison[]; showPages: boolean }) {
   const { details, tables, notes } = content;
   if (details.length + tables.length + notes.length === 0) return null;
   const from = (page: number) => showPages && <span className="ml-2 text-sm font-normal text-muted">Page {page}</span>;
@@ -133,23 +161,35 @@ function Everything({ content, showPages }: { content: Content; showPages: boole
           </dl>
         </div>
       )}
-      {tables.map((t, i) => (
+      {comparisons.length > 0 && (
+        <p className="text-sm text-muted">
+          “Compared” checks each result against the range printed on this report. It is not medical advice.
+        </p>
+      )}
+      {tables.map((t, i) => {
+        const compared = comparisons.filter((c) => c.table === i);
+        return (
         <div key={i}>
           <h3 className="font-medium">{t.title || 'Table'}{from(t.page)}</h3>
           <div className="mt-2 overflow-x-auto rounded-2xl bg-canvas" tabIndex={0} role="group" aria-label={t.title || 'Table'}>
             <table className="w-full text-left text-sm">
               <thead className="text-muted">
-                <tr>{t.columns.map((c, j) => <th key={j} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">{c}</th>)}</tr>
+                <tr>{t.columns.map((c, j) => <th key={j} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">{c}</th>)}
+                  {compared.length > 0 && <th scope="col" className="sticky right-0 border-l border-line bg-canvas px-4 py-2.5 font-medium">Compared</th>}
+                </tr>
               </thead>
               <tbody>
                 {t.rows.map((row, r) => (
-                  <tr key={r} className="border-t border-line">{row.map((cell, j) => <td key={j} className="px-4 py-2.5 align-top">{cell}</td>)}</tr>
+                  <tr key={r} className="border-t border-line">{row.map((cell, j) => <td key={j} className="px-4 py-2.5 align-top whitespace-pre-line">{cell}</td>)}
+                    {compared.length > 0 && <td className="sticky right-0 border-l border-line bg-canvas px-4 py-2 align-top"><Compared result={compared.find((c) => c.row === r)} /></td>}
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
-      ))}
+        );
+      })}
       {notes.length > 0 && (
         <div>
           <h3 className="font-medium">Other text</h3>

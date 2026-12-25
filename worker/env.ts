@@ -15,6 +15,8 @@ export interface Env {
   RETENTION_DAYS: string;
   SESSION_SECRET?: string;
   DEV_LOGIN?: string;
+  /** Optional: a free key raises the job search's limits. */
+  HIMALAYAS_API_KEY?: string;
 }
 
 export interface Job { documentId: string }
