@@ -76,7 +76,7 @@
 			"service": "document-intelligence",
 			"entrypoint": "Analyzer",
 			// How usage records name this app.
-			"props": { "app": "folio", "explain": "none" } // "explain" = "none" or "special" ("all" - default)
+			"props": { "app": "folio", "explain": "special" } // "explain" = "none" or "special" ("all" - default)
 		}
 	],
 	// Hourly: delete expired documents.
