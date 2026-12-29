@@ -1,8 +1,12 @@
 {
   "name": "folio",
   "version": "0.1.0",
+  "description": "Upload a document and see what it is, what it says, and whether an insurance claim was paid as agreed",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "mkdir -p dist && npm run db:local --silent && (wrangler dev --port 8787 --host localhost:8787 & vite)",
     "build": "npm run typecheck && vite build",
