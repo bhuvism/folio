@@ -9,6 +9,10 @@ export async function takeQuota(env: Env, userId: string): Promise<'ok' | 'user'
   return 'ok';
 }
 
+/** Claims are counted apart, so the public's uploads and the team's cannot use up each other's. */
+export const takeClaim = (env: Env, userId: string): Promise<boolean> =>
+  take(env, new Date().toISOString().slice(0, 10), `claims:${userId}`, Number(env.USER_DAILY_CLAIMS));
+
 async function take(env: Env, day: string, scope: string, limit: number): Promise<boolean> {
   if (!(limit > 0)) return false; // a missing or broken limit closes uploads
   const { meta } = await env.DB.prepare(

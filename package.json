@@ -8,8 +8,8 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
     "test": "node --test worker/*.test.ts src/*.test.ts",
-    "db:local": "wrangler d1 migrations apply document-portal --local",
-    "db:remote": "wrangler d1 migrations apply document-portal --remote",
+    "db:local": "wrangler d1 migrations apply document-portal --local && wrangler d1 migrations apply folio-tariffs --local",
+    "db:remote": "wrangler d1 migrations apply document-portal --remote && wrangler d1 migrations apply folio-tariffs --remote",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
@@ -19,7 +19,8 @@
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.5"
+    "react-router": "^8.5.5",
+    "read-excel-file": "^9.3.32"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",

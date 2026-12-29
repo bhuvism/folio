@@ -7,6 +7,12 @@ export function sniffMime(bytes: Uint8Array): string | null {
   return null;
 }
 
+/** Tariffs may also be Excel files, which are zip archives. */
+export function sniffTariff(bytes: Uint8Array): string | null {
+  if ([0x50, 0x4b, 0x03, 0x04].every((b, i) => bytes[i] === b)) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  return sniffMime(bytes);
+}
+
 /** For display only; files are stored under generated ids. */
 export function cleanName(raw: string | undefined): string {
   const name = (raw ?? '').replace(/[\p{Cc}\p{Cf}/\\]/gu, ' ').trim();

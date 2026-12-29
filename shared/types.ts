@@ -1,6 +1,32 @@
 export type Status = 'queued' | 'processing' | 'done' | 'failed';
 
-export interface User { id: string; email: string; name: string }
+export type TariffRole = 'upload' | 'approve';
+/** `tariffs` is only there for members of the tariff team. */
+export interface User { id: string; email: string; name: string; tariffs?: TariffRole[]; /** May check claims against tariffs. */ claims?: true }
+
+export type TariffStatus = 'reading' | 'draft' | 'failed' | 'approved' | 'replaced' | 'rejected';
+
+export interface TariffSummary {
+  id: string; status: TariffStatus; insurer: string; tpa: string; network: string; hospital: string; reference: string;
+  /** YYYY-MM-DD. `endsOn` is earlier than `validTo` where a newer version took over. */
+  validFrom: string | null; validTo: string | null; endsOn: string | null;
+  version: number | null; fileName: string; uploadedBy: string; uploadedAt: number; error: string | null;
+}
+
+/** `amount` is in paise; null where the rate is not a number and `amountText` says what it is. */
+export interface Rate {
+  id: string; section: string; code: string; name: string; room: string; unit: string; amount: number | null; amountText: string;
+  stay: string; includes: string; source: string; problem: string | null;
+}
+export interface Rule { id: string; kind: string; value: string; text: string; source: string }
+
+export interface TariffDetail extends TariffSummary {
+  revision: number; warnings: string[]; approvedBy: string | null; approvedAt: number | null; fileSha256: string;
+  rates: Rate[]; rules: Rule[];
+  history: { at: number; actor: string; action: string; detail: string }[];
+  /** What the signed-in person may do, and what approving would do to other versions. */
+  canEdit: boolean; canApprove: boolean; whyNot: string | null; effect: string | null;
+}
 
 export interface AppConfig {
   accessSignIn: boolean;
@@ -107,3 +133,84 @@ export interface DocumentSummary {
 }
 
 export interface DocumentDetail extends DocumentSummary { result: Analysis | null }
+
+/** All amounts are in paise; null where no page gives one. */
+export type AmountKey = 'bill' | 'nonMedical' | 'providerDiscount' | 'mouDiscount' | 'copay' | 'patientPaid' | 'approved' | 'tds' | 'paid';
+export type ClaimAmounts = Record<AmountKey, number | null>;
+export interface BillLine { id: string; page: number | null; name: string; quantity: number | null; amount: number }
+export interface Deduction { name: string; amount: number; reason: string; page: number }
+
+/** What a person confirms before a claim is checked. */
+export interface ClaimReview {
+  number: string; patient: string; admitted: string; discharged: string; reference: string; paidOn: string;
+  tariffId: string; room: string;
+  amounts: ClaimAmounts; lines: BillLine[]; deductions: Deduction[];
+}
+
+/** 'reading' until both files are read; 'review' waits for the person; 'checking' compares with the tariff. */
+export type ClaimStatus = 'reading' | 'review' | 'checking' | 'done' | 'failed';
+export interface ClaimListItem {
+  id: string; status: ClaimStatus; error: string | null; billName: string;
+  /** Null until the letter is added; the bill's own name if one file holds both. */
+  letterName: string | null; createdAt: number; expiresAt: number; number: string | null; patient: string | null; verdict: Verdict | null;
+}
+
+/** An approved tariff that applied on a claim's admission date. */
+export interface ClaimTariff { id: string; version: number; insurer: string; tpa: string; network: string; hospital: string; validFrom: string; endsOn: string; rooms: string[] }
+
+/** The model's answer for one bill line; `section` and `name` point at an item of the tariff. */
+export interface ItemMatch {
+  section: string; name: string; covered: boolean; sure: boolean;
+  /** Further items that the same line names: "Room rent & nursing" where the tariff prices them apart. */
+  also?: { section: string; name: string }[];
+  /** The item covers more than this line: "Nursing" where the tariff has "Room rent incl. nursing". */
+  part?: boolean;
+}
+export interface ClaimMatches { lines: Record<string, ItemMatch>; discounts: { rule: string; percent: number; sections: string[]; sure: boolean }[] }
+/**
+ * A person's decision on a line: a rate's id, the amount as billed, part of a package, or the
+ * `sum` of the items it combines. Where lines share a rate, `one:<id>` is one rate for all of
+ * them together and `own:<id>` is the full rate for each.
+ */
+export type LineChoice = 'billed' | 'covered' | 'sum' | (string & {});
+
+export type LineStatus = 'match' | 'above' | 'below' | 'covered' | 'billed' | 'invoice' | 'unsure' | 'none';
+export interface CheckedLine extends BillLine {
+  status: LineStatus;
+  /** The agreed rate it was compared with, or the one suggested where that is unsure. */
+  rate: Pick<Rate, 'id' | 'code' | 'name' | 'room' | 'unit' | 'amount' | 'amountText'> | null;
+  /** For the whole quantity. Null where there is no agreed amount. */
+  agreed: number | null;
+  /** What the payer owes for this line before discounts. Null while undecided. */
+  payable: number | null;
+  discount: number; note: string; chosen: boolean; deducted: Deduction | null;
+  /** How much more the payer took off this line than the tariff supports. */
+  excess: number;
+  /** Agreed items that this one line combines, and their sum for the whole quantity (null if one has no amount). */
+  combines?: { names: string[]; agreed: number | null };
+  /** All lines, this one included, that point to one agreed rate. */
+  shares?: string[];
+}
+
+export type Verdict = 'balanced' | 'short' | 'over' | 'cannot';
+export interface ClaimResult {
+  verdict: Verdict;
+  /** What the payer approved less what the tariff gives. Provisional while the verdict is 'cannot'. */
+  gap: number | null;
+  /** Why it cannot be decided yet. */
+  open: string[];
+  payable: number;
+  /** What the tariff takes off the bill: amounts above its rates, and parts of a package. */
+  cut: number;
+  discount: number; expected: number; approved: number | null;
+  lines: CheckedLine[]; checks: { ok: boolean; text: string }[]; notes: string[];
+}
+
+export interface ClaimDetail extends ClaimListItem {
+  /** What was read, in the order the pages are counted: the bill, then the letter. */
+  bill: Analysis | null; letter: Analysis | null;
+  review: ClaimReview | null; readingChecks: { ok: boolean; text: string; pages: number[] }[];
+  tariff: ClaimTariff | null; result: ClaimResult | null;
+  /** The rates a person may choose from for a line. */
+  rates: Pick<Rate, 'id' | 'section' | 'code' | 'name' | 'room' | 'amount' | 'amountText'>[];
+}

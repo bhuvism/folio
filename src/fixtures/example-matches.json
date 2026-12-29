@@ -1,0 +1,69 @@
+{
+ "lines": {
+  "l1": {
+   "section": "Surgical and treatment packages",
+   "name": "Cholecystectomy, laparoscopic",
+   "covered": false,
+   "sure": true
+  },
+  "l2": {
+   "section": "Room charges",
+   "name": "Semi-private room",
+   "covered": true,
+   "sure": true
+  },
+  "l3": {
+   "section": "Tests",
+   "name": "Complete blood count",
+   "covered": false,
+   "sure": true
+  },
+  "l4": {
+   "section": "Tests",
+   "name": "Liver function test",
+   "covered": false,
+   "sure": true
+  },
+  "l5": {
+   "section": "Tests",
+   "name": "Ultrasound, whole abdomen",
+   "covered": false,
+   "sure": true
+  },
+  "l6": {
+   "section": "Tests",
+   "name": "Chest X-ray, one view",
+   "covered": false,
+   "sure": true
+  },
+  "l7": {
+   "section": "",
+   "name": "",
+   "covered": true,
+   "sure": true
+  },
+  "l8": {
+   "section": "",
+   "name": "",
+   "covered": false,
+   "sure": true
+  },
+  "l9": {
+   "section": "",
+   "name": "",
+   "covered": false,
+   "sure": true
+  }
+ },
+ "discounts": [
+  {
+   "rule": "A discount of 10% applies to room charges and tests billed outside a package. No discount applies to packages or implants.",
+   "percent": 10,
+   "sections": [
+    "Room charges",
+    "Tests"
+   ],
+   "sure": true
+  }
+ ]
+}

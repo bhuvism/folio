@@ -1,7 +1,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "folio-portal",
-	"main": "worker/index.ts",
+	"main": "worker/main.ts",
 	"compatibility_date": "2026-12-17",
 	"observability": {
 		"enabled": true
@@ -31,37 +31,52 @@
 			"database_name": "document-portal",
 			"database_id": "794e4ce1-c569-4a55-b881-538730a38bbe",
 			"migrations_dir": "migrations"
+		},
+		// Agreed rates, kept apart from public uploads. The first deploy creates it.
+		{
+			"binding": "TARIFFS_DB",
+			"database_name": "folio-tariffs",
+			"migrations_dir": "migrations-tariffs",
+			"database_id": "c838ef2d-1548-4fae-baf2-ea4a731be86a"
 		}
 	],
 	"r2_buckets": [
 		{
 			"binding": "FILES",
 			"bucket_name": "folio-uploads"
+		},
+		// Locked against deletion: see docs/SETUP.md.
+		{
+			"binding": "TARIFF_FILES",
+			"bucket_name": "folio-tariffs"
+		},
+		{
+			"bucket_name": "folio-tariffs",
+			"binding": "folio_tariffs",
+			"remote": true
 		}
 	],
-	"queues": {
-		"producers": [
-			{
-				"binding": "JOBS",
-				"queue": "folio-jobs"
+	// Background work, one run per file or claim.
+	"workflows": [
+		{
+			"binding": "JOBS",
+			"name": "folio-jobs",
+			"class_name": "JobWorkflow",
+			// Only a safety limit. A run mostly sleeps while document-intelligence decides whose turn it is,
+			// and still counts here, so this must be far above FILES_AT_ONCE there.
+			"concurrency": {
+				"limit": 100
 			}
-		],
-		"consumers": [
-			{
-				"queue": "folio-jobs",
-				"max_batch_size": 1,
-				"max_batch_timeout": 0,
-				"max_retries": 3,
-				"max_concurrency": 1
-			}
-		]
-	},
+		}
+	],
 	// Private link to the service that reads documents. Deploy that Worker first.
 	"services": [
 		{
 			"binding": "INTELLIGENCE",
 			"service": "document-intelligence",
-			"entrypoint": "Analyzer"
+			"entrypoint": "Analyzer",
+			// How usage records name this app.
+			"props": { "app": "folio", "explain": "none" } // "explain" = "none" or "special" ("all" - default)
 		}
 	],
 	// Hourly: delete expired documents.
@@ -82,8 +97,10 @@
 		// Same as bucket_name above. document-intelligence must be allowed to read it.
 		"FILES_BUCKET": "folio-uploads",
 		"MAX_FILE_MB": "20",
-		"USER_DAILY_UPLOADS": "10",
+		"USER_DAILY_UPLOADS": "200",
 		"GLOBAL_DAILY_UPLOADS": "200",
+		// Claims are counted apart from uploads. Without this number nobody can start one.
+		"USER_DAILY_CLAIMS": "20",
 		"RETENTION_DAYS": "7"
 	}
 }

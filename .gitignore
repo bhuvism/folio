@@ -6,3 +6,7 @@ dist/
 .dev.vars*
 !.dev.vars.example
 .DS_Store
+*.tsbuildinfo
+# This repository is public: only the made-up samples may be committed.
+samples/*
+!samples/example-*

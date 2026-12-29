@@ -20,6 +20,12 @@ export function fileSize(bytes: number): string {
 
 export const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
+/** A date without a time, such as 2026-07-01, as "1 Jul 2026". */
+export const day = (iso: string | null) =>
+  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'not set';
+
+export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
+
 export function fieldText(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';
   if (Array.isArray(value) && value.every((v) => typeof v !== 'object')) return value.join(', ');

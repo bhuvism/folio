@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { verifyAccess } from './auth.ts';
+import { verifyAccess, teamRoles } from './auth.ts';
 import type { Env } from './env.ts';
 
 const env = { ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com', ACCESS_AUD: 'this-app' } as Env;
@@ -31,4 +31,13 @@ test('rejects tokens that are not for a user of this app', async () => {
     await token(user, { key: other.privateKey }),
     await token({ common_name: 'service-token', sub: '' }),
   ]) await assert.rejects(verifyAccess(bad, env, keys));
+});
+
+test('tariffs are only for listed people, with their own role', () => {
+  const team = 'a@x.com:upload, B@x.com:approve,c@x.com:both,d@x.com';
+  assert.deepEqual(['A@x.com', 'b@x.com', 'c@x.com', 'd@x.com', 'e@x.com'].map((e) => teamRoles(e, team)), [
+    { tariffs: ['upload'], claims: true }, { tariffs: ['approve'], claims: true }, { tariffs: ['upload', 'approve'], claims: true }, {}, {},
+  ]);
+  assert.deepEqual(teamRoles('f@x.com', 'f@x.com:claims'), { claims: true }); // no access to the tariffs themselves
+  assert.deepEqual(teamRoles('a@x.com', undefined), {});
 });

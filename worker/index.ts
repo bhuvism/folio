@@ -1,17 +1,26 @@
 import { Hono } from 'hono';
 import type { Analysis, AppConfig, DocumentDetail, DocumentSummary, User } from '../shared/types.ts';
-import { analyze, FinalError } from './analyzer.ts';
+import { FinalError, takeResult } from './analyzer.ts';
 import {
   accessEnabled, currentUser, devLoginAllowed, googleClientId, signIn, signOut, verifyAccess, verifyGoogle,
 } from './auth.ts';
+import { claimRoutes } from './claim-routes.ts';
+import { checkClaim, partToRead, readPart, tidyClaims } from './claim-store.ts';
 import type { Env, Job } from './env.ts';
 import { cleanName, sniffMime } from './files.ts';
 import { findJobs } from './jobs.ts';
 import { takeQuota } from './quota.ts';
+import { tariffRoutes } from './tariff-routes.ts';
+import { backUp, failStuck, readJob } from './tariff-store.ts';
 
 const DAY_MS = 86_400_000;
 const STUCK_MS = 6 * 3_600_000;
-const MAX_ATTEMPTS = 4; // the first try plus max_retries in wrangler.jsonc
+const MAX_ATTEMPTS = 4;
+/** Reading a tariff may take document-intelligence 12 minutes. Waiting for a retry frees the place for another file. */
+export const JOB_STEP = {
+  retries: { limit: MAX_ATTEMPTS - 1, delay: '30 seconds', backoff: 'constant' },
+  timeout: '15 minutes',
+} as const;
 const SUMMARY = 'id, name, size, status, error, created_at AS createdAt, expires_at AS expiresAt';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: User } }>().basePath('/api');
@@ -73,15 +82,20 @@ app.post('/auth/google', async (c) => {
 
 app.post('/auth/dev', async (c) => {
   if (!devLoginAllowed(c)) return c.notFound();
+  // A second person, because nobody can approve a tariff they uploaded.
+  if (c.req.query('as') === 'approver') return c.json({ user: await signIn(c, { subject: 'dev:approver', email: 'approver@example.com', name: 'Test Approver' }) });
   return c.json({ user: await signIn(c, { subject: 'dev:test', email: 'test@example.com', name: 'Test User' }) });
 });
 
-app.post('/auth/signout', (c) => {
-  signOut(c);
+app.post('/auth/signout', async (c) => {
+  await signOut(c);
   // Without this, Access would sign the next person at this computer straight back in.
   const home = encodeURIComponent(`${new URL(c.req.url).origin}/`);
   return c.json({ next: accessEnabled(c.env) ? `/cdn-cgi/access/logout?returnTo=${home}` : '/' });
 });
+
+app.route('/tariffs', tariffRoutes);
+app.route('/claims', claimRoutes);
 
 app.use('/documents/*', async (c, next) => {
   const user = await currentUser(c);
@@ -122,7 +136,7 @@ app.post('/documents', async (c) => {
        VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?)`,
     ).bind(id, user.id, cleanName(c.req.query('name')), mime, file.byteLength, now, now,
       now + Number(c.env.RETENTION_DAYS) * DAY_MS).run();
-    await c.env.JOBS.send({ documentId: id });
+    await c.env.JOBS.create({ params: { documentId: id } });
   } catch (err) {
     await remove(c.env, [id]);
     throw err;
@@ -168,12 +182,12 @@ async function remove(env: Env, ids: string[]): Promise<void> {
   await env.DB.batch(ids.map((id) => env.DB.prepare('DELETE FROM documents WHERE id = ?').bind(id)));
 }
 
-async function processJob(env: Env, id: string, attempt: number): Promise<'done' | 'retry'> {
+async function processJob(env: Env, id: string, attempt: number, reading: string | null): Promise<'done' | 'retry'> {
   const row = await env.DB.prepare(`UPDATE documents SET status = 'processing' WHERE id = ? AND status != 'done' RETURNING id`)
     .bind(id).first();
   if (!row) return 'done'; // deleted, or a repeated message
   try {
-    const result = await analyze(id, env); // files are stored under the document's id
+    const result = await takeResult(id, reading, env); // files are stored under the document's id
     await env.DB.prepare(`UPDATE documents SET status = 'done', result = ? WHERE id = ?`)
       .bind(JSON.stringify(result), id).run();
     return 'done';
@@ -187,16 +201,37 @@ async function processJob(env: Env, id: string, attempt: number): Promise<'done'
   }
 }
 
+function run(env: Env, job: Job, attempt: number, reading: string | null): Promise<'done' | 'retry'> {
+  const lastTry = attempt >= MAX_ATTEMPTS;
+  if ('tariffId' in job) return readJob(env, job.tariffId, lastTry);
+  if ('claimId' in job) return job.step === 'check' ? checkClaim(env, job.claimId, lastTry) : readPart(env, job.claimId, job.step, lastTry, reading);
+  return processJob(env, job.documentId, attempt, reading);
+}
+
+/**
+ * One attempt at a job, counted from 1. Throws if it should be tried again. `reading` is the
+ * job at document-intelligence that has read the file, for work that starts with one.
+ */
+export async function attemptJob(env: Env, job: Job, attempt: number, reading: string | null = null): Promise<void> {
+  if ((await run(env, job, attempt, reading)) === 'retry') throw new Error('not finished, will be tried again'); // the reason is logged
+}
+
+/** The file that has to be read first, or null if there is none, or no need any more. */
+export async function fileToRead(env: Env, job: Job): Promise<string | null> {
+  if (env.ANALYZER === 'sample' || 'tariffId' in job) return null;
+  if ('claimId' in job) return job.step === 'check' ? null : partToRead(env, job.claimId, job.step);
+  const row = await env.DB.prepare(`UPDATE documents SET status = 'processing' WHERE id = ? AND status != 'done' RETURNING id`).bind(job.documentId).first();
+  return row ? job.documentId : null;
+}
+
 export default {
   fetch: app.fetch,
-  async queue(batch, env) {
-    for (const message of batch.messages) {
-      const outcome = await processJob(env, message.body.documentId, message.attempts);
-      if (outcome === 'retry') message.retry({ delaySeconds: 30 });
-      else message.ack();
-    }
-  },
   async scheduled(_event, env) {
+    // Each apart: a problem with one must not stop the others.
+    await failStuck(env).then(() => backUp(env)).catch((err: Error) => console.error(`tariffs: ${err.message}`));
+
+    await tidyClaims(env).catch((err: Error) => console.error(`claims: ${err.message}`));
+
     const { results } = await env.DB.prepare('SELECT id FROM documents WHERE expires_at <= ? LIMIT 500')
       .bind(Date.now()).all<{ id: string }>();
     await remove(env, results.map((r) => r.id));
@@ -208,4 +243,4 @@ export default {
     ).bind('This took too long. Please try uploading it again.', Date.now() - STUCK_MS).run();
     if (stuck.meta.changes) console.log(`marked ${stuck.meta.changes} stuck documents as failed`);
   },
-} satisfies ExportedHandler<Env, Job>;
+} satisfies ExportedHandler<Env>;

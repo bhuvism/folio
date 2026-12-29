@@ -52,6 +52,9 @@ export function SignIn() {
           {config.devLogin && (
             <button className="btn btn-primary" onClick={() => finish(api.signInAsTestUser())}>Continue as test user</button>
           )}
+          {config.devLogin && (
+            <button className="btn btn-quiet" onClick={() => finish(api.signInAsTestUser('approver'))}>Continue as test approver</button>
+          )}
           {!config.accessSignIn && !config.googleClientId && !config.devLogin && <p className="text-muted">Sign-in is not available yet.</p>}
           <ErrorNote>{error}</ErrorNote>
         </div>

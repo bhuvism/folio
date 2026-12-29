@@ -3,6 +3,9 @@ SESSION_SECRET=
 # Shows a "Continue as test user" button. Only works on localhost.
 DEV_LOGIN=true
 
+# Who may use tariffs and claims (roles: upload, approve, both, claims). These two are the local test users.
+TARIFF_TEAM=test@example.com:both,approver@example.com:both
+
 # Made-up results locally; the real service is only reachable once deployed.
 ANALYZER=sample
 

@@ -1,4 +1,6 @@
 import type { Analysis } from '../shared/types.ts';
+import sampleBill from '../src/fixtures/example-bill.json' with { type: 'json' };
+import sampleLetter from '../src/fixtures/example-letter-short.json' with { type: 'json' };
 import type { Env } from './env.ts';
 
 /** Trying again cannot help. The message is shown to the user. */
@@ -11,27 +13,53 @@ const FINAL: Record<string, string> = {
   quota: 'We have reached today’s limit for reading documents. Please upload it again tomorrow.',
 };
 
+const JOBS = 'https://document-intelligence/jobs';
+type Service = Pick<Env, 'ANALYZER' | 'INTELLIGENCE' | 'FILES_BUCKET'>;
+
 /**
- * Turns a file into results. "sample" returns made-up ones; "document-intelligence"
- * tells that Worker, over a private service binding, which file in R2 to read.
+ * Asks document-intelligence, over a private service binding, to read a file in R2. Answers at
+ * once with a job ID. Asking again for the same file gives the same job, unless it failed.
  */
-export async function analyze(key: string, env: Pick<Env, 'ANALYZER' | 'INTELLIGENCE' | 'FILES_BUCKET'>): Promise<Analysis> {
+export async function sendFile(key: string, env: Service): Promise<string> {
+  const { job } = await call<{ job: string }>(env, `${JOBS}/object`, { method: 'POST', body: JSON.stringify({ bucket: env.FILES_BUCKET, key }) });
+  return job;
+}
+
+/** "again": it failed for a reason that may pass, so the file is worth sending once more. */
+export async function jobState(job: string, env: Service): Promise<'busy' | 'ended' | 'again'> {
+  const { state, error = '' } = await call<JobReply>(env, `${JOBS}/${job}`);
+  if (state === 'failed') return FINAL[error] ? 'ended' : 'again';
+  return state === 'done' ? 'ended' : 'busy';
+}
+
+/** The results of a job that has ended. "sample" as ANALYZER returns made-up ones for any file. */
+export async function takeResult(key: string, job: string | null, env: Service): Promise<Analysis> {
   if (env.ANALYZER === 'sample') {
     await new Promise((resolve) => setTimeout(resolve, 2500));
+    if (key.startsWith('claims/')) return { ...(key.endsWith('/bill') ? sampleBill : sampleLetter) as unknown as Omit<Analysis, 'sample'>, sample: true };
     return SAMPLE;
   }
   if (env.ANALYZER !== 'document-intelligence') throw new Error(`unknown ANALYZER "${env.ANALYZER}"`);
+  if (!job) throw new Error('the file could not be sent');
 
-  const res = await env.INTELLIGENCE.fetch('https://document-intelligence/analyze/object', {
-    method: 'POST',
-    body: JSON.stringify({ bucket: env.FILES_BUCKET, key }),
-  });
-  if (res.ok) {
-    const { pageCount, segments } = await res.json<Omit<Analysis, 'sample'>>();
-    return { sample: false, pageCount, segments };
-  }
-  const { error = 'unknown' } = await res.json<{ error?: string }>().catch(() => ({ error: 'unknown' }));
+  const { state, error = 'unknown', result } = await call<JobReply>(env, `${JOBS}/${job}`);
+  if (result) return { sample: false, pageCount: result.pageCount, segments: result.segments };
   if (FINAL[error]) throw new FinalError(FINAL[error]);
+  throw new Error(`document-intelligence: job ${job} ${state} ${error}`);
+}
+
+/** Folio has its own copy by now, or the user deleted the document: nothing stays behind there. */
+export async function forgetJob(job: string, env: Service): Promise<void> {
+  const res = await env.INTELLIGENCE.fetch(`${JOBS}/${job}`, { method: 'DELETE' });
+  if (!res.ok && res.status !== 404) throw new Error(`document-intelligence: job ${job} not deleted, HTTP ${res.status}`);
+}
+
+interface JobReply { state: 'waiting' | 'working' | 'done' | 'failed'; error?: string; result?: Omit<Analysis, 'sample'> }
+
+async function call<T>(env: Service, url: string, init?: RequestInit): Promise<T> {
+  const res = await env.INTELLIGENCE.fetch(url, init);
+  if (res.ok) return res.json<T>();
+  const { error = 'unknown' } = await res.json<{ error?: string }>().catch(() => ({ error: 'unknown' }));
   throw new Error(`document-intelligence: HTTP ${res.status} ${error}`);
 }
 

@@ -1,0 +1,881 @@
+{
+ "sample": false,
+ "pageCount": 6,
+ "segments": [
+  {
+   "type": "cover_letter",
+   "pages": [
+    1,
+    1
+   ],
+   "confidence": 0.4286,
+   "needsReview": true,
+   "reviewReasons": [
+    "page 1: low confidence (0.43 cover_letter)"
+   ],
+   "content": {
+    "details": [
+     {
+      "page": 1,
+      "label": "To",
+      "value": "Example TPA Services"
+     },
+     {
+      "page": 1,
+      "label": "Address",
+      "value": "Cashless Processing Centre\n12 Placeholder Road, Sampletown"
+     },
+     {
+      "page": 1,
+      "label": "Date",
+      "value": "22.05.2026"
+     }
+    ],
+    "tables": [
+     {
+      "page": 1,
+      "title": "",
+      "columns": [
+       "Claim No.",
+       "Patient Name",
+       "Bill No.",
+       "IP No.",
+       "Date of Admission",
+       "Date of Discharge",
+       "Total Bill Amount",
+       "Total Approved Amount",
+       "Total Patient Paid Amount",
+       "Hospital claimed Amount"
+      ],
+      "rows": [
+       [
+        "900012345",
+        "ASHA RAO",
+        "SCB26/0417",
+        "S26/1187",
+        "04.05.2026",
+        "06.05.2026",
+        "111000/-",
+        "101000/-",
+        "10000/-",
+        "101000/-"
+       ]
+      ]
+     },
+     {
+      "page": 1,
+      "title": "Documents Check List",
+      "columns": [
+       "Documents",
+       "tick to confirm attachment"
+      ],
+      "rows": [
+       [
+        "Final PA Letter",
+        "✓"
+       ],
+       [
+        "PA request form",
+        ""
+       ],
+       [
+        "CKYC form with photo of the primary policy holder",
+        ""
+       ],
+       [
+        "Patient ID proofs",
+        ""
+       ],
+       [
+        "Final bill & break up",
+        "✓"
+       ],
+       [
+        "Discharge summary",
+        "✓"
+       ],
+       [
+        "Investigations/lab report",
+        "✓"
+       ],
+       [
+        "Implant stickers",
+        ""
+       ],
+       [
+        "Implant Invoice",
+        ""
+       ]
+      ]
+     }
+    ],
+    "notes": [
+     {
+      "page": 1,
+      "text": "This is to bring to your kind attention that we have enclosed the claim document(s) of your member who availed cashless treatment based on your approval. Details are as below..."
+     },
+     {
+      "page": 1,
+      "text": "Thank you,"
+     },
+     {
+      "page": 1,
+      "text": "Sender Details-"
+     },
+     {
+      "page": 1,
+      "text": "Hospital Seal & Signature"
+     },
+     {
+      "page": 1,
+      "text": "MADE-UP EXAMPLE. NOT A REAL PATIENT, HOSPITAL OR INSURER."
+     }
+    ]
+   },
+   "title": "Cover Letter",
+   "insights": {
+    "kind": "document",
+    "summary": "A hospital letter to a TPA enclosing claim documents for a cashless admission from 04.05.2026 to 06.05.2026, with a total bill of 111000/- and an approved amount of 101000/-. It lists which documents are attached and which are not.",
+    "dates": [
+     {
+      "label": "Letter date",
+      "date": "2026-05-22",
+      "printed": "22.05.2026",
+      "role": "other"
+     },
+     {
+      "label": "Date of admission",
+      "date": "2026-05-04",
+      "printed": "04.05.2026",
+      "role": "other"
+     },
+     {
+      "label": "Date of discharge",
+      "date": "2026-05-06",
+      "printed": "06.05.2026",
+      "role": "other"
+     }
+    ],
+    "amounts": [
+     {
+      "label": "Total bill amount",
+      "value": "111000/-"
+     },
+     {
+      "label": "Total approved amount",
+      "value": "101000/-"
+     },
+     {
+      "label": "Total patient paid amount",
+      "value": "10000/-"
+     },
+     {
+      "label": "Hospital claimed amount",
+      "value": "101000/-"
+     }
+    ],
+    "actions": []
+   },
+   "name": "Hospital claim submission letter"
+  },
+  {
+   "type": "approval_letter",
+   "pages": [
+    2,
+    3
+   ],
+   "confidence": 0.8841,
+   "needsReview": false,
+   "reviewReasons": [],
+   "fields": {
+    "claim_number": {
+     "value": "900012345",
+     "confidence": 0.9792537798788834
+    },
+    "approved_amount": {
+     "value": 101000,
+     "confidence": 0.9886257505760564
+    },
+    "approval_date": {
+     "value": "2026-05-06",
+     "confidence": 0.8839237565970837
+    }
+   },
+   "content": {
+    "details": [
+     {
+      "page": 2,
+      "label": "Date",
+      "value": "06 May 2026 12:40"
+     },
+     {
+      "page": 2,
+      "label": "To",
+      "value": "The Administrator, Sample City Hospital, Sampletown"
+     },
+     {
+      "page": 2,
+      "label": "Patient Name",
+      "value": "Asha Example Rao"
+     },
+     {
+      "page": 2,
+      "label": "Age",
+      "value": "52"
+     },
+     {
+      "page": 2,
+      "label": "Gender",
+      "value": "F"
+     },
+     {
+      "page": 2,
+      "label": "Insurance Company",
+      "value": "Example Health Insurance"
+     },
+     {
+      "page": 2,
+      "label": "Policy No.",
+      "value": "EX-0000-1111"
+     },
+     {
+      "page": 2,
+      "label": "Policy/Plan Period",
+      "value": "01 Apr 2026 to 31 Mar 2027"
+     }
+    ],
+    "tables": [
+     {
+      "page": 2,
+      "title": "Treatment Details",
+      "columns": [
+       "Provisional Diagnosis",
+       "Expected/Actual Date Of Admission",
+       "Procedure / Treatment Planned",
+       "Estimated/Actual Date of Discharge",
+       "Room Category Occupied",
+       "Length Of Stay"
+      ],
+      "rows": [
+       [
+        "Inguinal hernia, one side",
+        "04 May 2026 09:00 AM",
+        "Hernia repair, inguinal, one side",
+        "06 May 2026 12:00 PM",
+        "Single private room",
+        "2"
+       ]
+      ]
+     },
+     {
+      "page": 2,
+      "title": "Authorization Summary",
+      "columns": [
+       "Total bill amount (INR)",
+       "Other Deductions(INR)*",
+       "Policy Excess / Deductible (INR)",
+       "Usual Customary Rates (Amount not to be collected from patient) (INR)"
+      ],
+      "rows": [
+       [
+        "111000",
+        "0",
+        "0",
+        "0"
+       ]
+      ]
+     },
+     {
+      "page": 3,
+      "title": "",
+      "columns": [
+       "Paid by the Patient (INR)",
+       "Excess of Defined / Ailment Limit (INR)",
+       "Hospital Discount (INR)",
+       "Copay (INR)",
+       "Deductibles (INR)",
+       "Total Authorized Amount(INR)",
+       "Amount to be paid by Insured (INR)"
+      ],
+      "rows": [
+       [
+        "0",
+        "0",
+        "0",
+        "10000",
+        "0",
+        "101000",
+        "10000"
+       ]
+      ]
+     }
+    ],
+    "notes": [
+     {
+      "page": 2,
+      "text": "With reference to your request (900012345) for final cashless pre-authorization, we here by authorize INR 101000 against your final bill amount INR 111000. The details of the pre-authorization are as follows:"
+     },
+     {
+      "page": 2,
+      "text": "Total Authorized amount Rs 101000 (Indian Rupees One Lakh One Thousand only)."
+     },
+     {
+      "page": 2,
+      "text": "Authorization Remarks:"
+     },
+     {
+      "page": 2,
+      "text": "Rs. 10000 deducted as 10% or maximum up to Rs.10000 copay applicable as per policy T&C."
+     },
+     {
+      "page": 2,
+      "text": "Approved as per defined limit and policy terms and conditions."
+     },
+     {
+      "page": 2,
+      "text": "MADE-UP EXAMPLE. NOT A REAL PATIENT, HOSPITAL OR INSURER."
+     },
+     {
+      "page": 3,
+      "text": "Terms and conditions for authorization:\n1. Cashless authorization is issued on the basis of the information in the pre authorization form.\n2. Network provider shall not collect any additional amount in excess of Agreed Package Rates except cost towards non admissible amounts.\n3. Expenses not related to the condition for which admission is sought are not admissible.\n\nThe following documents must be submitted in full within 7 days from date of discharge to enable settlement of claim:\n1. Original cashless claim form\n2. Detailed discharge summary with main hospital bill and break-up\n3. Original sticker for all the implants & high value consumables\n\nMADE-UP EXAMPLE. NOT A REAL PATIENT, HOSPITAL OR INSURER."
+     }
+    ]
+   },
+   "title": "Cashless Authorization Letter (900012345)",
+   "insights": {
+    "kind": "document",
+    "summary": "This letter authorizes a cashless payment of INR 101000 against a final bill of INR 111000 for a hernia repair. The patient must pay INR 10000 as a 10% copay, and claim documents must be submitted within 7 days of discharge.",
+    "dates": [
+     {
+      "label": "Policy/plan period start",
+      "date": "2026-04-01",
+      "printed": "01 Apr 2026",
+      "role": "other"
+     },
+     {
+      "label": "Policy/plan period end",
+      "date": "2027-03-31",
+      "printed": "31 Mar 2027",
+      "role": "expiry"
+     },
+     {
+      "label": "Admission",
+      "date": "2026-05-04",
+      "printed": "04 May 2026",
+      "role": "other"
+     },
+     {
+      "label": "Discharge",
+      "date": "2026-05-06",
+      "printed": "06 May 2026",
+      "role": "other"
+     },
+     {
+      "label": "Letter date",
+      "date": "2026-05-06",
+      "printed": "06 May 2026",
+      "role": "other"
+     }
+    ],
+    "amounts": [
+     {
+      "label": "Total bill amount",
+      "value": "INR 111000"
+     },
+     {
+      "label": "Total authorized amount",
+      "value": "INR 101000"
+     }
+    ],
+    "actions": [
+     "Submit the original cashless claim form within 7 days of discharge",
+     "Submit the detailed discharge summary with the main hospital bill and break-up",
+     "Submit the original stickers for all implants and high-value consumables"
+    ]
+   }
+  },
+  {
+   "type": "other",
+   "pages": [
+    4,
+    4
+   ],
+   "confidence": 0.232,
+   "needsReview": false,
+   "reviewReasons": [],
+   "content": {
+    "details": [
+     {
+      "page": 4,
+      "label": "Name of the hospital",
+      "value": "SAMPLE CITY HOSPITAL"
+     },
+     {
+      "page": 4,
+      "label": "Name of the Patient",
+      "value": "ABRA KADABRA"
+     },
+     {
+      "page": 4,
+      "label": "IP Registration Number",
+      "value": "S20/1187"
+     },
+     {
+      "page": 4,
+      "label": "Date of Admission",
+      "value": "04-05-2026"
+     },
+     {
+      "page": 4,
+      "label": "Date of Discharge",
+      "value": "10-05-2026"
+     },
+     {
+      "page": 4,
+      "label": "Total claimed amount",
+      "value": "Rs. 111000"
+     },
+     {
+      "page": 4,
+      "label": "Primary Diagnosis",
+      "value": "INGUINAL HERNIA"
+     },
+     {
+      "page": 4,
+      "label": "Pre-authorization Number",
+      "value": "900012345"
+     },
+     {
+      "page": 4,
+      "label": "Date",
+      "value": "20 05 2026"
+     },
+     {
+      "page": 4,
+      "label": "Place",
+      "value": "SAMPLETOWN"
+     }
+    ],
+    "tables": [],
+    "notes": [
+     {
+      "page": 4,
+      "text": "MADE-UP EXAMPLE. NOT A REAL PATIENT, HOSPITAL OR INSURER."
+     }
+    ]
+   },
+   "title": "CLAIM FORM - PART B",
+   "insights": {
+    "kind": "document",
+    "summary": "A short hospital record for a patient admitted with an inguinal hernia and discharged after a stay, with a total claimed amount of Rs. 111000. It is marked as a made-up example, not a real patient, hospital or insurer.",
+    "dates": [
+     {
+      "label": "Date of Admission",
+      "date": "2026-05-04",
+      "printed": "04-05-2026",
+      "role": "other"
+     },
+     {
+      "label": "Date of Discharge",
+      "date": "2026-05-10",
+      "printed": "10-05-2026",
+      "role": "other"
+     },
+     {
+      "label": "Date",
+      "date": "2026-05-20",
+      "printed": "20 05 2026",
+      "role": "other"
+     }
+    ],
+    "amounts": [
+     {
+      "label": "Total claimed amount",
+      "value": "Rs. 111000"
+     }
+    ],
+    "actions": []
+   },
+   "name": "Hospital discharge summary"
+  },
+  {
+   "type": "hospital_bill",
+   "pages": [
+    5,
+    5
+   ],
+   "confidence": 0.9585,
+   "needsReview": false,
+   "reviewReasons": [],
+   "fields": {
+    "hospital_name": {
+     "value": "Sample City Hospital, Sampletown",
+     "confidence": 0.36775146488967914
+    },
+    "bill_date": {
+     "value": "2026-05-08",
+     "confidence": 0.5967546037732305
+    },
+    "total_amount": {
+     "value": 111000,
+     "confidence": 0.9829176816658297
+    }
+   },
+   "content": {
+    "details": [
+     {
+      "page": 5,
+      "label": "I.P. No.",
+      "value": "S26/1187"
+     },
+     {
+      "page": 5,
+      "label": "Patient Name",
+      "value": "Mrs. Asha Rao"
+     },
+     {
+      "page": 5,
+      "label": "Gender/Age",
+      "value": "Female/52 Yr"
+     },
+     {
+      "page": 5,
+      "label": "Sponsor",
+      "value": "EXAMPLE TPA SERVICES"
+     },
+     {
+      "page": 5,
+      "label": "Payer",
+      "value": "EXAMPLE HEALTH INSURANCE"
+     },
+     {
+      "page": 5,
+      "label": "Bill No.",
+      "value": "SCB26/0417(Credit)"
+     },
+     {
+      "page": 5,
+      "label": "Bill Date",
+      "value": "08/05/2026 04:48 PM"
+     },
+     {
+      "page": 5,
+      "label": "D.O.A",
+      "value": "04/05/2026 09:00"
+     },
+     {
+      "page": 5,
+      "label": "D.O.D",
+      "value": "06/05/2026 11:58AM"
+     },
+     {
+      "page": 5,
+      "label": "Dis. Category",
+      "value": "PRIVATE"
+     }
+    ],
+    "tables": [
+     {
+      "page": 5,
+      "title": "",
+      "columns": [
+       "Date",
+       "Particular",
+       "Rate",
+       "Nos",
+       "Amount"
+      ],
+      "rows": [
+       [
+        "06/05/2026 11:57",
+        "Hernia repair, inguinal, one side",
+        "99000.00",
+        "1.00",
+        "99000.00"
+       ],
+       [
+        "",
+        "Total for PACKAGE",
+        "",
+        "",
+        "99000.00"
+       ],
+       [
+        "04/05/2026 14:10",
+        "Hernia mesh, standard",
+        "12000.00",
+        "1.00",
+        "12000.00"
+       ],
+       [
+        "",
+        "Total for IMPLANTS",
+        "",
+        "",
+        "12000.00"
+       ]
+      ]
+     },
+     {
+      "page": 5,
+      "title": "",
+      "columns": [
+       "",
+       "",
+       "",
+       "",
+       ""
+      ],
+      "rows": [
+       [
+        "",
+        "",
+        "",
+        "",
+        "Total Amount",
+        "111000.00"
+       ],
+       [
+        "",
+        "",
+        "",
+        "",
+        "Net Amount",
+        "111000.00"
+       ],
+       [
+        "",
+        "",
+        "",
+        "",
+        "Amount Received Rs. (-)",
+        "10000.00"
+       ],
+       [
+        "",
+        "",
+        "",
+        "",
+        "Amount To Be Received (Rs.)",
+        "101000.00"
+       ]
+      ]
+     },
+     {
+      "page": 5,
+      "title": "Advance/Payment Details",
+      "columns": [
+       "Receipt/Ref no",
+       "Receipt/Ref Date",
+       "Received Amt",
+       "Mode"
+      ],
+      "rows": [
+       [
+        "AD26/0932",
+        "04/05/2026 09:07",
+        "10000.00",
+        "Cash"
+       ]
+      ]
+     }
+    ],
+    "notes": [
+     {
+      "page": 5,
+      "text": "Net Amount In Words:(Rs.) One Lakh Eleven Thousand only."
+     },
+     {
+      "page": 5,
+      "text": "MADE-UP EXAMPLE, NOT A REAL PATIENT, HOSPITAL OR INSURER."
+     }
+    ]
+   },
+   "title": "Sample City Hospital, Sampletown · TAX Invoice Cum Bill of Supply (Details)",
+   "insights": {
+    "kind": "document",
+    "summary": "This is a hospital bill for a hernia repair and mesh, with a total of Rs. 111000.00. Rs. 10000.00 has been received, leaving Rs. 101000.00 to be received.",
+    "dates": [
+     {
+      "label": "Bill date",
+      "date": "2026-05-08",
+      "printed": "08/05/2026",
+      "role": "other"
+     },
+     {
+      "label": "Admission (D.O.A)",
+      "date": "2026-05-04",
+      "printed": "04/05/2026",
+      "role": "other"
+     },
+     {
+      "label": "Discharge (D.O.D)",
+      "date": "2026-05-06",
+      "printed": "06/05/2026",
+      "role": "other"
+     },
+     {
+      "label": "Payment received",
+      "date": "2026-05-04",
+      "printed": "04/05/2026",
+      "role": "other"
+     }
+    ],
+    "amounts": [
+     {
+      "label": "Total amount",
+      "value": "111000.00"
+     },
+     {
+      "label": "Net amount",
+      "value": "111000.00"
+     },
+     {
+      "label": "Amount received",
+      "value": "10000.00"
+     },
+     {
+      "label": "Amount to be received",
+      "value": "101000.00"
+     }
+    ],
+    "actions": []
+   }
+  },
+  {
+   "type": "discharge_summary",
+   "pages": [
+    6,
+    6
+   ],
+   "confidence": 0.9823,
+   "needsReview": false,
+   "reviewReasons": [],
+   "fields": {
+    "patient_name": {
+     "value": "Mrs. Asha Rao",
+     "confidence": 0.9951693830012103
+    },
+    "admission_date": {
+     "value": "2026-05-04",
+     "confidence": 0.7085422716154129
+    },
+    "discharge_date": {
+     "value": "2026-05-06",
+     "confidence": 0.8562503159017436
+    },
+    "diagnosis": {
+     "value": "LEFT INGUINAL HERNIA",
+     "confidence": 0.90092916624159
+    }
+   },
+   "content": {
+    "details": [
+     {
+      "page": 6,
+      "label": "IP No",
+      "value": "S26/1187"
+     },
+     {
+      "page": 6,
+      "label": "Name",
+      "value": "Mrs. Asha Rao"
+     },
+     {
+      "page": 6,
+      "label": "Age/Gender",
+      "value": "52 Yrs/Female"
+     },
+     {
+      "page": 6,
+      "label": "D O A",
+      "value": "04/05/2026 09:00 AM"
+     },
+     {
+      "page": 6,
+      "label": "D O D",
+      "value": "06/05/2026"
+     }
+    ],
+    "tables": [],
+    "notes": [
+     {
+      "page": 6,
+      "text": "FINAL DIAGNOSIS :"
+     },
+     {
+      "page": 6,
+      "text": "LEFT INGUINAL HERNIA"
+     },
+     {
+      "page": 6,
+      "text": "OPERATION DETAILS :"
+     },
+     {
+      "page": 6,
+      "text": "Open mesh repair of left inguinal hernia done on 04.05.26 under spinal anaesthesia."
+     },
+     {
+      "page": 6,
+      "text": "INVESTIGATIONS :"
+     },
+     {
+      "page": 6,
+      "text": "Not done in IPD basis."
+     },
+     {
+      "page": 6,
+      "text": "CONDITION AT DISCHARGE :"
+     },
+     {
+      "page": 6,
+      "text": "Stable"
+     },
+     {
+      "page": 6,
+      "text": "DISCHARGE ADVICE:"
+     },
+     {
+      "page": 6,
+      "text": "Keep the wound dry. Avoid lifting weights for six weeks. Follow up after 7 days."
+     },
+     {
+      "page": 6,
+      "text": "MADE-UP EXAMPLE. NOT A REAL PATIENT, HOSPITAL OR INSURER."
+     }
+    ]
+   },
+   "title": "DISCHARGE SUMMARY",
+   "insights": {
+    "kind": "document",
+    "summary": "This is a discharge summary for a 52-year-old woman treated for a left inguinal hernia with open mesh repair. She was discharged in stable condition with advice to keep the wound dry, avoid lifting weights for six weeks, and follow up after 7 days.",
+    "dates": [
+     {
+      "label": "Admission",
+      "date": "2026-05-04",
+      "printed": "04/05/2026",
+      "role": "other"
+     },
+     {
+      "label": "Discharge",
+      "date": "2026-05-06",
+      "printed": "06/05/2026",
+      "role": "other"
+     },
+     {
+      "label": "Operation",
+      "date": "2026-05-04",
+      "printed": "04.05.26",
+      "role": "other"
+     }
+    ],
+    "amounts": [],
+    "actions": [
+     "Keep the wound dry",
+     "Avoid lifting weights for six weeks",
+     "Follow up after 7 days"
+    ]
+   }
+  }
+ ]
+}
