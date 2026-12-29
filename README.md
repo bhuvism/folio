@@ -123,8 +123,9 @@ Deploying, sign-in and all rules: [docs/SETUP.md](docs/SETUP.md).
 - **Not open to the public.** A privacy policy, a legal review and protection against bots come first.
 - **Few real claims.** The matching was checked almost only on made-up bills. Real ones will use names nobody thought of.
 - **Tax on rooms and conditional discounts** are not calculated. The result says so where a tariff has them.
-- **Summaries and resume reviews** are built, but switched off in the current settings (`explain` in
-  `wrangler.jsonc`), because they use the model with the lowest limit.
+- **Summaries of ordinary documents** are built, but switched off in the current settings (`explain` in
+  `wrangler.jsonc`), because they use the model with the lowest limit. Lab reports and resumes still get
+  their explanations.
 - **No automatic test of the pages in a browser.** The tests cover the rules, sign-in and background work.
 
 ## Where to look
