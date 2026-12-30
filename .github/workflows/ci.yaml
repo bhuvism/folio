@@ -1,3 +1,6 @@
+# Every pull request: test, build, look for known security holes.
+# Every change on main: the same, then the test copy, then - once somebody approves - the live app.
+# The app is built once, and exactly that build goes live. docs/DEPLOY.md explains the setup.
 name: ci
 
 on:
@@ -8,15 +11,82 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A newer push to a pull request replaces the older run. On main every run finishes.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.store.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Known security holes in what users get
+        run: npm audit --omit=dev --audit-level=high
+      - name: Check types and build the pages
+        run: npm run build
+      - name: Build the Worker
+        run: npx wrangler deploy --dry-run --outdir bundle
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Store
+        id: store
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: |
+            dist
+            bundle
+          if-no-files-found: error
+          overwrite: true # when all jobs are run again
+          retention-days: 30
+
+  staging:
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+    needs: [test, build]
+    uses: ./.github/workflows/deploy-cloudflare.yaml # zizmor: ignore[secrets-inherit,self-repository]
+    with:
+      environment: staging
+      config: wrangler.test.jsonc
+      artifact: ${{ needs.build.outputs.artifact }}
+      databases: DB TARIFFS_DB
+      check: npm run smoke
+    secrets: inherit # needed for the secrets of the environment; the repository itself has none
+
+  production:
+    needs: [build, staging]
+    uses: ./.github/workflows/deploy-cloudflare.yaml # zizmor: ignore[secrets-inherit,self-repository]
+    with:
+      environment: production
+      config: wrangler.jsonc
+      artifact: ${{ needs.build.outputs.artifact }}
+      databases: DB TARIFFS_DB
+      # Only reads the page and the version: nothing is uploaded to the live app.
+      check: npm run smoke
+      url: https://folio.bhuvan.fyi
+    secrets: inherit # as above

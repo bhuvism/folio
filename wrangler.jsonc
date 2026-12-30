@@ -23,6 +23,8 @@
 			"/api/*"
 		]
 	},
+	// Which version is running: GET /api/health.
+	"version_metadata": { "binding": "VERSION" },
 	// This app's own storage: nothing is shared with the email pipeline.
 	// A D1 database cannot be renamed, so this one keeps its first name (and its data).
 	"d1_databases": [

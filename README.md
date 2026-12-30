@@ -116,7 +116,7 @@ Open http://localhost:5180, choose **Continue as test user** and upload any PDF.
 
 The tests need no accounts either: `npm test`.
 
-Deploying, sign-in and all rules: [docs/SETUP.md](docs/SETUP.md).
+Deploying, sign-in and all rules: [docs/SETUP.md](docs/SETUP.md). The pipeline: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Not done yet
 

@@ -1,0 +1,114 @@
+# Deploys one finished build of a Worker, with its pages, to one Cloudflare environment. Knows nothing about
+# this project, so another one can use it too, together with scripts/use-bundle.mjs.
+# The GitHub environment holds the secrets and decides who has to approve.
+name: deploy to Cloudflare
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment, such as staging or production
+        type: string
+        required: true
+      config:
+        description: The wrangler config (.jsonc) of this environment
+        type: string
+        required: true
+      artifact:
+        description: ID of the artifact with the finished build, holding bundle/main.js and the pages
+        type: string
+        required: true
+      databases:
+        description: D1 bindings whose migrations are applied first, separated by spaces
+        type: string
+        default: ''
+      check:
+        description: A command that proves that the new version works
+        type: string
+        default: ''
+      url:
+        description: The address to check, if it is not a secret
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    concurrency:
+      # Never two deploys to one environment at once, and never one that is cut off halfway.
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Is this still the newest version?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::error::$GITHUB_REF_NAME has moved on to $newest. Deploy that one, or an older version would replace a newer one."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Get the finished build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ inputs.artifact }}
+          path: .
+      - name: Use it instead of building again
+        env:
+          CONFIG: ${{ inputs.config }}
+        run: |
+          test -f bundle/main.js
+          bundled=$(node scripts/use-bundle.mjs "$CONFIG" bundle/main.js)
+          echo "BUNDLED=$bundled" >> "$GITHUB_ENV"
+      - name: Update the databases
+        if: inputs.databases != ''
+        env:
+          DATABASES: ${{ inputs.databases }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for database in $DATABASES; do
+            npx wrangler d1 migrations apply "$database" --remote -c "$BUNDLED"
+          done
+      - name: Deploy
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+        run: |
+          before=$(npx wrangler deployments status --json -c "$BUNDLED" | jq -r '.versions[0].version_id')
+          # Written first: it is needed most when the deploy fails halfway.
+          {
+            echo "### $ENVIRONMENT"
+            echo "Before: \`$before\`. To go back, run the \"rollback\" workflow with this ID."
+          } >> "$GITHUB_STEP_SUMMARY"
+          npx wrangler deploy -c "$BUNDLED" --tag "${GITHUB_SHA::12}" --message "GitHub run $GITHUB_RUN_ID"
+          now=$(jq -r 'select(.type == "deploy") | .version_id' "$WRANGLER_OUTPUT_FILE_PATH")
+          {
+            echo
+            echo "Now: \`$now\` (commit \`${GITHUB_SHA::12}\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check that it works
+        if: inputs.check != ''
+        env:
+          CHECK: ${{ inputs.check }}
+          SMOKE_URL: ${{ inputs.url }}
+          TEST_COPY_URL: ${{ secrets.TEST_COPY_URL }}
+          TEST_COPY_SECRET: ${{ secrets.TEST_COPY_SECRET }}
+        run: SMOKE_VERSION="${GITHUB_SHA::12}" bash -c "$CHECK"
