@@ -19,6 +19,8 @@ export interface Env {
   GLOBAL_DAILY_UPLOADS: string;
   USER_DAILY_CLAIMS: string;
   RETENTION_DAYS: string;
+  /** Its tag is the commit, when the pipeline has deployed it. */
+  VERSION?: WorkerVersionMetadata;
   SESSION_SECRET?: string;
   DEV_LOGIN?: string;
   /** Optional: a free key raises the job search's limits. */

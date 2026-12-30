@@ -1,0 +1,17 @@
+# Weekly updates, at least a week after a release: most malicious releases are found within days.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      # Packages that only work together always come in one pull request.
+      react: { patterns: [react, react-dom, "@types/react", "@types/react-dom"] }
+      build: { patterns: [vite, "@vitejs/*", tailwindcss, "@tailwindcss/*"] }
+      minor-and-patch: { update-types: [minor, patch] }

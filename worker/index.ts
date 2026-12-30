@@ -51,6 +51,9 @@ app.get('/config', (c) =>
   }),
 );
 
+/** For the pipeline: is the new version running? */
+app.get('/health', (c) => c.json({ status: 'ok', version: c.env.VERSION?.tag ?? '' }));
+
 app.get('/me', async (c) => c.json({ user: await currentUser(c) }));
 
 // Cloudflare Access guards exactly this path: it runs its login first, then lets

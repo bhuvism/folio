@@ -1,6 +1,9 @@
 node_modules/
 dist/
 .wrangler/
+bundle/
+# written by scripts/use-bundle.mjs
+*.bundled.jsonc
 .env
 .env.*
 .dev.vars*

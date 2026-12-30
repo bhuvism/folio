@@ -1,0 +1,46 @@
+// The test copy: every new version runs here first. Same code, but its own data, and results that are
+// made up (ANALYZER = sample), so it costs nothing. Set it up once with: npm run testcopy:setup
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "folio-portal-test",
+	"main": "worker/main.ts",
+	"compatibility_date": "2026-12-17",
+	"observability": { "enabled": true },
+	// Reachable for the smoke test. Nobody can sign in here: all ways to do so are off below.
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*"]
+	},
+	"version_metadata": { "binding": "VERSION" },
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "folio-test", "migrations_dir": "migrations" },
+		{ "binding": "TARIFFS_DB", "database_name": "folio-test-tariffs", "migrations_dir": "migrations-tariffs" }
+	],
+	"r2_buckets": [
+		{ "binding": "FILES", "bucket_name": "folio-test-uploads" },
+		{ "binding": "TARIFF_FILES", "bucket_name": "folio-test-tariffs" }
+	],
+	"workflows": [{ "binding": "JOBS", "name": "folio-test-jobs", "class_name": "JobWorkflow", "concurrency": { "limit": 100 } }],
+	// Linked but not asked, because ANALYZER is "sample".
+	"services": [
+		{ "binding": "INTELLIGENCE", "service": "document-intelligence-test", "entrypoint": "Analyzer", "props": { "app": "folio", "explain": "special" } }
+	],
+	"triggers": { "crons": ["15 * * * *"] },
+	"vars": {
+		"ACCESS_TEAM_DOMAIN": "",
+		"ACCESS_AUD": "",
+		"GOOGLE_SIGN_IN": "false",
+		"GOOGLE_CLIENT_ID": "",
+		"ANALYZER": "sample",
+		"FILES_BUCKET": "folio-test-uploads",
+		// Keep the rest the same as in wrangler.jsonc.
+		"MAX_FILE_MB": "20",
+		"USER_DAILY_UPLOADS": "200",
+		"GLOBAL_DAILY_UPLOADS": "200",
+		"USER_DAILY_CLAIMS": "20",
+		"RETENTION_DAYS": "7"
+	}
+}

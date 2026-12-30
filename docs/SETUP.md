@@ -122,6 +122,8 @@ Deploy `document-intelligence` first: this Worker links to its `Analyzer` entryp
 3. `openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET`
 4. `npm run deploy`
 
+After this first time, GitHub can do it: [DEPLOY.md](DEPLOY.md). By hand:
+
 Later releases that add a file to `migrations/`: `npm run db:remote` first, then
 `npm run deploy`. The new code needs the new columns.
 

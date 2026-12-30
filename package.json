@@ -11,10 +11,12 @@
     "dev": "mkdir -p dist && npm run db:local --silent && (wrangler dev --port 8787 --host localhost:8787 & vite)",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
-    "test": "node --test worker/*.test.ts src/*.test.ts",
+    "test": "node --test worker/*.test.ts src/*.test.ts scripts/*.test.mjs",
     "db:local": "wrangler d1 migrations apply document-portal --local && wrangler d1 migrations apply folio-tariffs --local",
     "db:remote": "wrangler d1 migrations apply document-portal --remote && wrangler d1 migrations apply folio-tariffs --remote",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "testcopy:setup": "node scripts/test-copy.mjs",
+    "smoke": "node --env-file-if-exists=.env.testcopy scripts/smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/google-sans-flex": "^5.3.5",
